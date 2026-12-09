@@ -1,9 +1,9 @@
 """Creates the project folder tree in Nextcloud via WebDAV when a Project is created (see Nextcloud Settings).
 
 Replaces the x22 shell scripts projects.sh/projects2.sh (project.log watcher + davfs mkdir on ownCloud).
-Names are pieced together by the system, so they are right even if a project name ignores the convention
-"Kurzname | Projektname": one top folder Kurzname-Projektname, in it Kurzname-Akquisition (filled by hand) and the
-project folder Kurzname-Projektname-<Kunden-Nr>-<Projekt-Nr> with the subfolders of the old scripts.
+Same tree as the x15 scripts: one customer folder Kurzname-<Kunden-Nr>, in it Kurzname-Akquisition (filled by
+hand) and per project Projektname-<Kunden-Nr>-<Projekt-Nr> with the subfolders. Names are pieced together by the
+system, so they are right even if a project name ignores the convention "Kurzname | Projektname".
 """
 
 import frappe
@@ -118,16 +118,16 @@ def project_part(project_name, code):
 
 
 def folder_paths(project, project_name, customer, code):
-	"""All folders in creation order, parents first, as lists of names below the root. The customer number is added
-	to the project folder when the project has a customer."""
+	"""All folders in creation order, parents first, as lists of names below the root. Without a customer the top
+	folder is the Kurzname alone and the project folder has no customer number."""
 	nr = project.replace("PROJ-", "")
-	part = project_part(project_name, code)
-	base = slug(f"{code}-{part}" if code and part else code or part)
-	project_dir = [base, f"{base}-{slug(customer)}-{nr}" if customer else f"{base}-{nr}"]
+	part = slug(project_part(project_name, code) or code)
+	top = slug(f"{code}-{customer}" if code and customer else code or customer or part)
+	project_dir = [top, f"{part}-{slug(customer)}-{nr}" if customer else f"{part}-{nr}"]
 	work_results = [*project_dir, f"Arbeitsergebnisse-{nr}"]
 	return [
-		[base],
-		[base, f"{slug(code or part)}-Akquisition"],
+		[top],
+		[top, f"{slug(code or part)}-Akquisition"],
 		project_dir,
 		work_results,
 		[*project_dir, f"PM-{nr}"],
